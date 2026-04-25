@@ -42,6 +42,7 @@ function App() {
   const previewCtxRef = useRef(null);
   const canvasWrapperRef = useRef(null);
   const copyTimeoutRef = useRef(null);
+  const lastValidCoordsRef = useRef({ x: 0, y: 0 });
 
   const initCanvas = useCallback(() => {
     const mainCanvas = mainCanvasRef.current;
@@ -220,9 +221,11 @@ function App() {
   }, [currentTool, getCanvasCoordinates]);
 
   const handleMouseMove = useCallback((e) => {
+    const coords = getCanvasCoordinates(e);
+    lastValidCoordsRef.current = coords;
+
     if (!isDrawing) return;
 
-    const coords = getCanvasCoordinates(e);
     const previewCtx = previewCtxRef.current;
     if (!previewCtx) return;
 
@@ -259,10 +262,10 @@ function App() {
       getCanvasCoordinates, clearPreviewCanvas, drawPath, drawLine, drawRectangle, 
       drawCircle, drawEraser]);
 
-  const handleMouseUp = useCallback((e) => {
+  const handleMouseUp = useCallback((e, overrideCoords = null) => {
     if (!isDrawing) return;
 
-    const coords = getCanvasCoordinates(e);
+    const coords = overrideCoords || getCanvasCoordinates(e);
     const mainCtx = mainCtxRef.current;
     if (!mainCtx) return;
 
@@ -343,7 +346,7 @@ function App() {
 
   const handleMouseLeave = useCallback(() => {
     if (isDrawing) {
-      handleMouseUp({ clientX: 0, clientY: 0 });
+      handleMouseUp(null, lastValidCoordsRef.current);
     }
   }, [isDrawing, handleMouseUp]);
 
